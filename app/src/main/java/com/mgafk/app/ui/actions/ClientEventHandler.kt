@@ -263,12 +263,7 @@ class ClientEventHandler(
                                 ?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList(),
                             sourceEggId = obj["sourceEggId"]?.jsonPrimitive?.contentOrNull.orEmpty(),
                         ))
-                        "Tool" -> tools.add(InventoryToolItem(
-                            toolId = obj["toolId"]?.jsonPrimitive?.contentOrNull.orEmpty(),
-                            quantity = obj["quantity"]?.jsonPrimitive?.intOrNull ?: 1,
-                            id = obj["id"]?.jsonPrimitive?.contentOrNull,
-                            remainingActiveSeconds = obj["remainingActiveSeconds"]?.jsonPrimitive?.intOrNull,
-                        ))
+                        "Tool" -> tools.add(InventoryToolParser.parse(obj))
                         "Decor" -> decors.add(InventoryDecorItem(
                             decorId = obj["decorId"]?.jsonPrimitive?.contentOrNull.orEmpty(),
                             quantity = obj["quantity"]?.jsonPrimitive?.intOrNull ?: 1,

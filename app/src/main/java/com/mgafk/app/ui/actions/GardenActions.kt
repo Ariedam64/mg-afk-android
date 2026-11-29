@@ -1,6 +1,7 @@
 package com.mgafk.app.ui.actions
 
 import com.mgafk.app.data.AppLog
+import com.mgafk.app.data.model.CrystalShard
 import com.mgafk.app.data.model.CrystalType
 import com.mgafk.app.data.model.GardenTileType
 import com.mgafk.app.data.model.POTION_STORAGE_ID
@@ -452,14 +453,16 @@ class GardenActions(private val ctx: SessionContext) {
     /**
      * Plants one [type] shard on an empty tile, dirt or boardwalk.
      *
-     * Which shard gets spent is [Crystals.chooseForPlace]'s call. Nothing is sent when the
-     * player owns none, or when the garden already holds as many of that kind as it may.
+     * The shard spent is [shard] when the player picked one, [Crystals.chooseForPlace]'s call
+     * otherwise; a locked shard is never spent. Nothing is sent when the player owns none
+     * that may go, or when the garden already holds as many of that kind as it may.
      */
     fun placeCrystal(
         sessionId: String,
         type: CrystalType,
         tileType: GardenTileType,
         localTileIndex: Int,
+        shard: CrystalShard? = null,
     ) {
         val client = ctx.clients[sessionId] ?: return
         val session = ctx.session(sessionId) ?: return
@@ -467,12 +470,16 @@ class GardenActions(private val ctx: SessionContext) {
             AppLog.d(LOG_TAG, "[Crystal] ${type.id} is at its per-garden limit for $sessionId")
             return
         }
-        val shard = Crystals.chooseForPlace(Crystals.ownedShards(type, session.inventory.tools))
-        if (shard == null) {
+        val chosen = Crystals.resolveForPlace(
+            Crystals.ownedShards(type, session.inventory.tools),
+            shard,
+            session.favoritedItemIds,
+        )
+        if (chosen == null) {
             AppLog.d(LOG_TAG, "[Crystal] no ${type.toolId} to plant for $sessionId")
             return
         }
-        client.actions.placeCrystal(shard.ref, tileType, localTileIndex)
+        client.actions.placeCrystal(chosen.ref, tileType, localTileIndex)
     }
 
     /**
@@ -491,7 +498,8 @@ class GardenActions(private val ctx: SessionContext) {
             it.tileType == target.tileType && it.localTileIndex == target.localTileIndex
         } ?: target
         val shards = Crystals.ownedShards(current.type, session.inventory.tools)
-        val shard = Crystals.chooseForFuse(shards, current.remainingSeconds) ?: return
+        val shard = Crystals.chooseForFuse(shards, current.remainingSeconds, session.favoritedItemIds)
+            ?: return
         val gain = Crystals.mergeGainSeconds(current.remainingSeconds, shard.seconds)
         if (gain <= 0) return
         client.actions.fuseCrystal(shard.ref, current.tileType, current.localTileIndex, gain)

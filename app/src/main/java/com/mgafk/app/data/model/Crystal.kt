@@ -66,6 +66,16 @@ sealed interface CrystalShard {
     /** A shard picked back up, which kept the time it had left. */
     data class Used(val itemId: String) : CrystalShard
 
+    /**
+     * What the inventory names this shard by, the same as [InventoryToolItem.storageKey]: the
+     * tool id for a stack, the shard's own id otherwise. A lock is kept under this key.
+     */
+    val key: String
+        get() = when (this) {
+            is Stacked -> toolId
+            is Used -> itemId
+        }
+
     /** The wire shape the game expects in `PlaceCrystal.item`. */
     fun toJson(): JsonObject = buildJsonObject {
         put("itemType", JsonPrimitive(TOOL_ITEM_TYPE))

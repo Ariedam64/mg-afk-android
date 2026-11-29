@@ -160,7 +160,7 @@ fun InventoryCard(
                 if (filteredTools.isNotEmpty()) SubSection("Tools", filteredTools.size) {
                     GridOf(filteredTools.size) { i ->
                         Box(modifier = Modifier.clickable { selectedToolId = filteredTools[i].storageKey }) {
-                            LockOverlay(isLocked = filteredTools[i].toolId in favoritedItemIds) {
+                            LockOverlay(isLocked = filteredTools[i].storageKey in favoritedItemIds) {
                                 QuantityTile(filteredTools[i].toolId, filteredTools[i].quantity, apiReady)
                             }
                         }
@@ -354,8 +354,9 @@ fun InventoryCard(
                 itemId = toolId,
                 apiReady = apiReady,
                 quantity = liveTool.quantity,
-                isLocked = toolId in favoritedItemIds,
-                onToggleLock = { onToggleLock(toolId) },
+                // Locked per slot: a shard tracked one by one has a lock of its own.
+                isLocked = liveTool.storageKey in favoritedItemIds,
+                onToggleLock = { onToggleLock(liveTool.storageKey) },
                 onDismiss = { selectedToolId = null },
                 extraContent = if (!hasToolShack) null else ({
                     Button(

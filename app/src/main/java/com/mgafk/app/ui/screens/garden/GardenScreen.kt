@@ -65,8 +65,9 @@ fun GardenScreen(
         crystalsReadAtMs = session.crystalsReadAtMs,
         occupiedTiles = session.occupiedTiles,
         apiReady = state.apiReady,
-        onPlant = { type, ref ->
-            viewModel.garden.placeCrystal(session.id, type, ref.tileType, ref.index)
+        favoritedItemIds = session.favoritedItemIds,
+        onPlant = { type, shard, ref ->
+            viewModel.garden.placeCrystal(session.id, type, ref.tileType, ref.index, shard)
         },
         onFuse = { crystal -> viewModel.garden.fuseCrystal(session.id, crystal) },
         onPickup = { crystal -> viewModel.garden.pickupCrystal(session.id, crystal) },

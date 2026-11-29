@@ -7,6 +7,21 @@ import com.mgafk.app.data.model.Session
 import com.mgafk.app.data.repository.SingleCropSale
 import com.mgafk.app.service.AutoStockTracker
 
+/** Which inventory tools auto-stock sends to the Tool Shack. */
+internal object ToolShackAutoStock {
+
+    /**
+     * The keys of the inventory stacks to merge into a stack already in the shack. Only
+     * stackable tools on both sides: a crystal shard the game tracks one by one (picked back
+     * up, fused) stays in the inventory, and a lone such shard in the shack is not a stack the
+     * fresh shards of its type could merge into.
+     */
+    fun keys(invTools: List<InventoryToolItem>, shackTools: List<InventoryToolItem>): List<String> {
+        val shackIds = shackTools.filter { it.isStackable }.map { it.toolId }.toSet()
+        return invTools.filter { it.isStackable && it.toolId in shackIds }.map { it.storageKey }
+    }
+}
+
 /** The inventory and the storage buildings: locks, selling, upgrades, moves, and auto-stock. */
 class StorageActions(private val ctx: SessionContext) {
     // ---- Favorites (lock/unlock) ----
@@ -147,11 +162,8 @@ class StorageActions(private val ctx: SessionContext) {
                     .forEach { add("DecorShed" to it.decorId) }
             }
             if (settings.autoStockToolShack && "ToolShack" in availableStorages) {
-                val shackIds = shackTools.map { it.toolId }.toSet()
-                // By storageKey, not toolId: a crystal shard the game tracks individually
-                // answers to its own id, and asking for its toolId is refused every time.
-                invTools.filter { it.toolId in shackIds }
-                    .forEach { add("ToolShack" to it.storageKey) }
+                ToolShackAutoStock.keys(invTools, shackTools)
+                    .forEach { add("ToolShack" to it) }
             }
         }
 

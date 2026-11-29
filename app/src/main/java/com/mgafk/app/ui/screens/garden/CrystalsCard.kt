@@ -28,8 +28,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mgafk.app.data.model.CrystalShard
 import com.mgafk.app.data.model.CrystalType
 import com.mgafk.app.data.model.InventoryToolItem
+import com.mgafk.app.data.model.OwnedShard
 import com.mgafk.app.data.model.PlacedCrystal
 import com.mgafk.app.data.repository.Crystals
 import com.mgafk.app.data.model.GardenTileRef
@@ -53,12 +55,14 @@ fun CrystalsCard(
     crystalsReadAtMs: Long,
     occupiedTiles: Set<GardenTileRef>,
     apiReady: Boolean,
-    onPlant: (CrystalType, GardenTileRef) -> Unit,
+    favoritedItemIds: Set<String>,
+    /** The shard is the one the player picked, or null to let [Crystals.chooseForPlace] pick. */
+    onPlant: (CrystalType, CrystalShard?, GardenTileRef) -> Unit,
     onFuse: (PlacedCrystal) -> Unit,
     onPickup: (PlacedCrystal) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var plantingType by remember { mutableStateOf<CrystalType?>(null) }
+    var planting by remember { mutableStateOf<Pair<CrystalType, CrystalShard?>?>(null) }
 
     AppCard(
         modifier = modifier,
@@ -94,6 +98,7 @@ fun CrystalsCard(
                     canFuse = Crystals.chooseForFuse(
                         Crystals.ownedShards(crystal.type, tools),
                         targetSeconds = seconds,
+                        locked = favoritedItemIds,
                     ) != null,
                     onFuse = { onFuse(crystal.copy(remainingSeconds = seconds)) },
                     onPickup = { onPickup(crystal) },
@@ -112,42 +117,94 @@ fun CrystalsCard(
             )
         }
 
-        val owned = CrystalType.entries.mapNotNull { type ->
-            val count = tools.filter { it.toolId == type.toolId }.sumOf { it.quantity }
-            if (count > 0) type to count else null
+        val owned = CrystalType.entries.filter { type ->
+            tools.any { it.toolId == type.toolId && it.quantity > 0 }
         }
         if (owned.isNotEmpty()) {
             Spacer(modifier = Modifier.height(10.dp))
             Text("Shards", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = AppTheme.colors.textMuted)
             Spacer(modifier = Modifier.height(6.dp))
-            for ((type, count) in owned) {
+            for (type in owned) {
+                // Locks are kept per slot: the stack of fresh shards and each picked-up shard
+                // have their own, so only the unlocked ones count as plantable.
+                val freeCount = tools
+                    .filter { it.toolId == type.toolId && it.storageKey !in favoritedItemIds }
+                    .sumOf { it.quantity }
+                val shards = Crystals.ownedShards(type, tools)
+                val atLimit = !Crystals.canPlace(
+                    type,
+                    standing.map { (crystal, seconds) -> crystal.copy(remainingSeconds = seconds) },
+                )
                 ShardRow(
                     type = type,
-                    count = count,
+                    count = freeCount,
                     apiReady = apiReady,
-                    atLimit = !Crystals.canPlace(
-                        type,
-                        standing.map { (crystal, seconds) -> crystal.copy(remainingSeconds = seconds) },
-                    ),
-                    onPlant = { plantingType = type },
+                    atLimit = atLimit,
+                    canPlant = Crystals.chooseForPlace(shards, favoritedItemIds) != null,
+                    onPlant = { planting = type to null },
                 )
+                for (shard in shards.filter { !it.fromStack }.sortedBy { it.seconds }) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    UsedShardRow(
+                        shard = shard,
+                        locked = Crystals.isLocked(shard, favoritedItemIds),
+                        atLimit = atLimit,
+                        onPlant = { planting = type to shard.ref },
+                    )
+                }
                 Spacer(modifier = Modifier.height(6.dp))
             }
         }
     }
 
-    plantingType?.let { type ->
+    planting?.let { (type, shard) ->
         CrystalTileDialog(
             type = type,
             occupiedTiles = occupiedTiles,
             crystals = crystals,
             apiReady = apiReady,
             onPick = { ref ->
-                plantingType = null
-                onPlant(type, ref)
+                planting = null
+                onPlant(type, shard, ref)
             },
-            onDismiss = { plantingType = null },
+            onDismiss = { planting = null },
         )
+    }
+}
+
+/** One picked-up shard, listed on its own so the player can pick which one to plant. */
+@Composable
+private fun UsedShardRow(
+    shard: OwnedShard,
+    locked: Boolean,
+    atLimit: Boolean,
+    onPlant: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 36.dp)
+            .clip(AppTheme.shapes.smallShape)
+            .background(AppTheme.colors.surfaceHigh.copy(alpha = 0.6f))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        val details = buildList {
+            add("${formatDuration(shard.seconds)} left")
+            if (shard.seconds > Crystals.FRESH_SHARD_SECONDS) add("fused")
+            if (locked) add("locked")
+        }.joinToString(", ")
+        Text(
+            details,
+            fontSize = 10.sp,
+            color = if (locked) AppTheme.colors.textMuted else AppTheme.colors.textSecondary,
+            lineHeight = 13.sp,
+            modifier = Modifier.weight(1f),
+        )
+        if (!locked && !atLimit) {
+            RowAction(label = "Plant", color = AppTheme.colors.accent, onClick = onPlant)
+        }
     }
 }
 
@@ -205,6 +262,7 @@ private fun ShardRow(
     count: Int,
     apiReady: Boolean,
     atLimit: Boolean,
+    canPlant: Boolean,
     onPlant: () -> Unit,
 ) {
     val entry = remember(type, apiReady) { MgApi.findItem(type.toolId) }
@@ -229,14 +287,17 @@ private fun ShardRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                if (atLimit) "x$count, garden already holds ${type.activeLimit}"
-                else "x$count, ${shardEffect(type)}",
+                when {
+                    atLimit -> "x$count, garden already holds ${type.activeLimit}"
+                    !canPlant -> "all locked"
+                    else -> "x$count, ${shardEffect(type)}"
+                },
                 fontSize = 10.sp,
                 color = AppTheme.colors.textMuted,
                 lineHeight = 13.sp,
             )
         }
-        if (!atLimit) {
+        if (!atLimit && canPlant) {
             RowAction(label = "Plant", color = AppTheme.colors.accent, onClick = onPlant)
         }
     }

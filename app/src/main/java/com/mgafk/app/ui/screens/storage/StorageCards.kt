@@ -265,7 +265,7 @@ fun ToolShackCard(
             Spacer(modifier = Modifier.height(8.dp))
             GridOf(visible.size) { i ->
                 Box(modifier = Modifier.clickable { selectedToolId = visible[i].storageKey }) {
-                    LockOverlay(isLocked = visible[i].toolId in favoritedItemIds) {
+                    LockOverlay(isLocked = visible[i].storageKey in favoritedItemIds) {
                         QtyTile(visible[i].toolId, visible[i].quantity, apiReady)
                     }
                 }
@@ -287,9 +287,10 @@ fun ToolShackCard(
                 itemId = toolId,
                 apiReady = apiReady,
                 quantity = liveTool.quantity,
-                isLocked = toolId in favoritedItemIds,
+                // Locked per slot: a shard tracked one by one has a lock of its own.
+                isLocked = liveTool.storageKey in favoritedItemIds,
                 canMoveToInventory = canMoveBack,
-                onToggleLock = { onToggleLock(toolId) },
+                onToggleLock = { onToggleLock(liveTool.storageKey) },
                 onMoveToInventory = {
                     onMoveToInventory(liveTool.storageKey)
                     selectedToolId = null

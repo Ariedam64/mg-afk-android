@@ -44,7 +44,10 @@ fun StorageScreen(
     val hasToolShack = "ToolShack" in session.availableStorages
     val seedSiloSpecies = remember(session.seedSilo) { session.seedSilo.map { it.species }.toSet() }
     val decorShedIds = remember(session.decorShed) { session.decorShed.map { it.decorId }.toSet() }
-    val toolShackToolIds = remember(session.toolShack) { session.toolShack.map { it.toolId }.toSet() }
+    // Only stacks: a shard tracked one by one is not a stack anything could merge into.
+    val toolShackToolIds = remember(session.toolShack) {
+        session.toolShack.filter { it.isStackable }.map { it.toolId }.toSet()
+    }
     // Manual planting can either drop on the first free tile or ask the player to point
     // at one on the garden grid (see PlantPlacementMode). Nothing is remembered either
     // way - this is a one-shot placement, not auto-plant.
@@ -53,7 +56,7 @@ fun StorageScreen(
 
     val invSeedSpecies = remember(inv.seeds) { inv.seeds.map { it.species }.toSet() }
     val invDecorIds = remember(inv.decors) { inv.decors.map { it.decorId }.toSet() }
-    val invToolIds = remember(inv.tools) { inv.tools.map { it.toolId }.toSet() }
+    val invToolIds = remember(inv.tools) { inv.tools.filter { it.isStackable }.map { it.toolId }.toSet() }
 
     InventoryCard(
         inventory = session.inventory,

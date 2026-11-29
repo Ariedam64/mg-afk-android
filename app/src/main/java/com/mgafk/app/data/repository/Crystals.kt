@@ -73,7 +73,27 @@ object Crystals {
      * A tile takes whatever it is given, so spending the leftovers first keeps the full shards
      * for the fuses where their size actually buys something.
      */
-    fun chooseForPlace(shards: List<OwnedShard>): OwnedShard? = shards.minByOrNull { it.seconds }
+    fun chooseForPlace(shards: List<OwnedShard>, locked: Set<String> = emptySet()): OwnedShard? =
+        shards.filterNot { isLocked(it, locked) }.minByOrNull { it.seconds }
+
+    /**
+     * Whether [shard] is locked. The lock is kept per slot, under the shard's own key, so
+     * locking the stack of fresh shards leaves the picked-up ones of the same type free.
+     */
+    fun isLocked(shard: OwnedShard, locked: Set<String>): Boolean = shard.ref.key in locked
+
+    /**
+     * The shard to plant: [requested] when the player picked one, and only that one (null if
+     * it is gone or locked, never another shard in its place); the automatic choice otherwise.
+     */
+    fun resolveForPlace(
+        shards: List<OwnedShard>,
+        requested: CrystalShard?,
+        locked: Set<String> = emptySet(),
+    ): OwnedShard? {
+        if (requested == null) return chooseForPlace(shards, locked)
+        return shards.find { it.ref == requested && !isLocked(it, locked) }
+    }
 
     /**
      * Which shard to fuse into a crystal at [targetSeconds]: waste as little as possible, and
@@ -83,8 +103,12 @@ object Crystals {
      * thrown away. Null when nothing is worth spending, which includes a crystal already at
      * the ceiling.
      */
-    fun chooseForFuse(shards: List<OwnedShard>, targetSeconds: Int): OwnedShard? = shards
-        .filter { mergeGainSeconds(targetSeconds, it.seconds) > 0 }
+    fun chooseForFuse(
+        shards: List<OwnedShard>,
+        targetSeconds: Int,
+        locked: Set<String> = emptySet(),
+    ): OwnedShard? = shards
+        .filter { !isLocked(it, locked) && mergeGainSeconds(targetSeconds, it.seconds) > 0 }
         .minWithOrNull(
             compareBy<OwnedShard> { wastedSeconds(targetSeconds, it.seconds) }
                 .thenByDescending { mergeGainSeconds(targetSeconds, it.seconds) },
