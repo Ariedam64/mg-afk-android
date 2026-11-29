@@ -16,6 +16,7 @@ import com.mgafk.app.data.model.PetSnapshot
 import com.mgafk.app.data.model.SessionStatus
 import com.mgafk.app.data.model.ShopSnapshot
 import com.mgafk.app.data.repository.CropSize
+import com.mgafk.app.data.repository.InventoryToolParser
 import com.mgafk.app.data.repository.PriceCalculator
 import com.mgafk.app.data.websocket.ClientEvent
 import com.mgafk.app.service.cancelResumeNotification
@@ -337,10 +338,7 @@ class ClientEventHandler(
                                     ?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList(),
                                 sourceEggId = obj["sourceEggId"]?.jsonPrimitive?.contentOrNull.orEmpty(),
                             ))
-                            "ToolShack" -> shackTools.add(InventoryToolItem(
-                                toolId = obj["toolId"]?.jsonPrimitive?.contentOrNull.orEmpty(),
-                                quantity = obj["quantity"]?.jsonPrimitive?.intOrNull ?: 1,
-                            ))
+                            "ToolShack" -> shackTools.add(InventoryToolParser.parse(obj))
                             "FeedingTrough" -> troughCrops.add(InventoryCropsItem(
                                 id = obj["id"]?.jsonPrimitive?.contentOrNull.orEmpty(),
                                 species = obj["species"]?.jsonPrimitive?.contentOrNull.orEmpty(),
