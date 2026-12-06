@@ -275,12 +275,15 @@ private fun CropSlotRow(
             }
         }
 
-        // Action buttons
+        // Action buttons, laid out row by row as in [cropSlotActionRows]
+        cropSlotActionRows.forEach { actions ->
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Button(
+          actions.forEach { action ->
+           when (action) {
+            CropSlotAction.Water -> Button(
                 onClick = onWater,
                 enabled = canWater,
                 modifier = Modifier.weight(1f).height(32.dp),
@@ -299,7 +302,7 @@ private fun CropSlotRow(
                     color = if (canWater) Color.White else Color.White.copy(alpha = 0.4f),
                 )
             }
-            Button(
+            CropSlotAction.Harvest -> Button(
                 onClick = onHarvest,
                 enabled = isMature,
                 modifier = Modifier.weight(1f).height(32.dp),
@@ -319,7 +322,7 @@ private fun CropSlotRow(
                 )
             }
             // Cleanser picker for this slot: each held cleanser is enabled for its mutation groups
-            CropCleanserPicker(
+            CropSlotAction.Cleanser -> CropCleanserPicker(
                 cleansers = cropCleansers,
                 cropMutations = crop.snapshot.mutations,
                 onCleanse = onCleanse,
@@ -329,7 +332,7 @@ private fun CropSlotRow(
                 compact = true,
             )
             // Mutation potion picker for this slot; the server decides whether it applies
-            MutationPotionPicker(
+            CropSlotAction.Potion -> MutationPotionPicker(
                 potions = mutationPotions,
                 onApplyPotion = onApplyPotion,
                 modifier = Modifier.weight(1f),
@@ -337,7 +340,21 @@ private fun CropSlotRow(
                 fontSize = 12.sp,
                 compact = true,
             )
+           }
+          }
+        }
         }
         }
     }
 }
+
+/** The action buttons of one slot of a multi-slot plant. */
+internal enum class CropSlotAction { Water, Harvest, Cleanser, Potion }
+
+/**
+ * How [CropSlotRow] lays out its action buttons: one [Row] per list, each button sharing the
+ * row's width equally (`Modifier.weight(1f)`).
+ */
+internal val cropSlotActionRows: List<List<CropSlotAction>> = listOf(
+    listOf(CropSlotAction.Water, CropSlotAction.Harvest, CropSlotAction.Cleanser, CropSlotAction.Potion),
+)
