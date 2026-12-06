@@ -13,8 +13,8 @@ android {
         applicationId = "com.mgafk.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 90
-        versionName = "3.0.10"
+        versionCode = 91
+        versionName = "3.0.11"
     }
 
     signingConfigs {
