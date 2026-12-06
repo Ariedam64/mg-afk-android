@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -98,6 +99,9 @@ internal fun MutationPotionPicker(
                 fontSize = fontSize,
                 fontWeight = FontWeight.Bold,
                 color = if (state.enabled) Color.White else Color.White.copy(alpha = 0.4f),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         DropdownMenu(

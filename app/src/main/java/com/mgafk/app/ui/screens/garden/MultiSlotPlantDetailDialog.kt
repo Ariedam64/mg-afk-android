@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mgafk.app.data.repository.CropCleansers
@@ -300,6 +301,9 @@ private fun CropSlotRow(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (canWater) Color.White else Color.White.copy(alpha = 0.4f),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             CropSlotAction.Harvest -> Button(
@@ -319,6 +323,9 @@ private fun CropSlotRow(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (isMature) AppTheme.colors.onGood else AppTheme.colors.onGood.copy(alpha = 0.4f),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             // Cleanser picker for this slot: each held cleanser is enabled for its mutation groups
@@ -356,5 +363,6 @@ internal enum class CropSlotAction { Water, Harvest, Cleanser, Potion }
  * row's width equally (`Modifier.weight(1f)`).
  */
 internal val cropSlotActionRows: List<List<CropSlotAction>> = listOf(
-    listOf(CropSlotAction.Water, CropSlotAction.Harvest, CropSlotAction.Cleanser, CropSlotAction.Potion),
+    listOf(CropSlotAction.Water, CropSlotAction.Harvest),
+    listOf(CropSlotAction.Cleanser, CropSlotAction.Potion),
 )
